@@ -1,0 +1,73 @@
+set version 14.1R1.10
+set system host-name vMX-01-Border
+set system root-authentication encrypted-password "$1$VscMUhz9$SderM0uAyOLdAJeS1Emvp1"
+set system login user lab uid 2000
+set system login user lab class super-user
+set system login user lab authentication encrypted-password "$1$oW1NeMUu$N7IVMfy8GfJ02jzQzJ39h/"
+set system login user localuser uid 2001
+set system login user localuser class super-user
+set system services ssh
+set system services telnet connection-limit 5
+set system syslog user * any emergency
+set system syslog file messages any notice
+set system syslog file messages authorization info
+set system syslog file interactive-commands interactive-commands any
+set interfaces ge-0/0/1 unit 0 family inet address 190.4.1.2/30
+set interfaces ge-0/0/2 unit 0 family inet address 10.100.200.1/30
+set interfaces ge-0/0/3 unit 0 family inet address 10.100.200.5/30
+set interfaces ge-0/0/4 unit 0 family inet address 10.100.200.9/30
+set interfaces ge-0/0/5 unit 0 family inet address 10.100.200.18/30
+set interfaces ge-0/0/6 unit 0 family inet address 190.4.1.6/30
+set interfaces em0 unit 0 family inet address 10.1.1.1/30
+set interfaces lo0 unit 0 family inet address 10.100.1.1/32
+set routing-options static route 192.168.3.0/24 next-hop 192.168.2.1
+set routing-options static route 192.168.3.0/24 next-hop 10.100.200.17
+set routing-options static route 192.168.4.0/24 next-hop 192.168.2.1
+set routing-options autonomous-system 64300
+set protocols bgp group to_AS64200 type external
+set protocols bgp group to_AS64200 export to-peer-isp1
+set protocols bgp group to_AS64200 peer-as 64200
+set protocols bgp group to_AS64200 neighbor 190.4.1.1 import nets-from-isp1
+set protocols bgp group to_AS64200 neighbor 190.4.1.1 export nets-to-isp1
+set protocols bgp group to_AS64200 neighbor 190.4.1.5 export nets-to-isp2
+set protocols ospf export permit-admin
+set protocols ospf area 0.0.0.0 interface ge-0/0/2.0
+set protocols ospf area 0.0.0.0 interface lo0.0 passive
+set protocols ospf area 0.0.0.0 interface ge-0/0/3.0
+set protocols ospf area 0.0.0.1 interface ge-0/0/4.0
+set policy-options prefix-list network-admin 192.168.3.0/24
+set policy-options prefix-list network-admin 192.168.4.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.0.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.1.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.2.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.3.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.4.0/24
+set policy-options prefix-list NETS-TO-ISP1 190.5.5.0/24
+set policy-options policy-statement nets-from-isp1 term permit from route-filter 63.245.0.0/24 exact
+set policy-options policy-statement nets-from-isp1 term permit from route-filter 63.245.1.0/24 exact
+set policy-options policy-statement nets-from-isp1 term permit from route-filter 63.245.2.0/24 exact
+set policy-options policy-statement nets-from-isp1 term permit from route-filter 63.245.3.0/24 exact
+set policy-options policy-statement nets-from-isp1 term permit then local-preference 90
+set policy-options policy-statement nets-from-isp1 term permit then accept
+set policy-options policy-statement nets-from-isp1 term default_deny then reject
+set policy-options policy-statement nets-to-isp1 term permit from route-filter 190.5.2.0/24 exact
+set policy-options policy-statement nets-to-isp1 term permit from route-filter 190.5.3.0/24 exact
+set policy-options policy-statement nets-to-isp1 term permit then metric 50
+set policy-options policy-statement nets-to-isp1 term permit then accept
+set policy-options policy-statement nets-to-isp1 term default then reject
+set policy-options policy-statement nets-to-isp2 term permit from route-filter 190.5.2.0/24 exact
+set policy-options policy-statement nets-to-isp2 term permit from route-filter 190.5.3.0/24 exact
+set policy-options policy-statement nets-to-isp2 term permit then metric 100
+set policy-options policy-statement nets-to-isp2 term permit then as-path-prepend "64300 64300"
+set policy-options policy-statement nets-to-isp2 term permit then accept
+set policy-options policy-statement nets-to-isp2 term deny-default then reject
+set policy-options policy-statement permit-admin term admin from protocol static
+set policy-options policy-statement permit-admin term admin from prefix-list network-admin
+set policy-options policy-statement permit-admin term admin then accept
+set policy-options policy-statement permit-admin term defult-from-isp from protocol bgp
+set policy-options policy-statement permit-admin term defult-from-isp from route-filter 0.0.0.0/0 exact
+set policy-options policy-statement permit-admin term defult-from-isp then accept
+set policy-options policy-statement redistribuite-ospf from protocol ospf
+set policy-options policy-statement redistribuite-ospf then accept
+set policy-options policy-statement to-peer-isp1 term permit from prefix-list NETS-TO-ISP1
+set policy-options policy-statement to-peer-isp1 term permit then accept
